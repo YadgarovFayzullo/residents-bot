@@ -28,7 +28,11 @@ REGIONS = [
     "Xorazm", "Namangan", "Navoiy", "Qashqadaryo", "Qoraqalpog‘iston", "Samarqand",
     "Sirdaryo", "Surxondaryo",
 ]
-UNIVERSITIES = ["TATU", "Inha", "Amity", "Bucheon", "Webster", "Westminster"]
+UNIVERSITIES = [
+    "TATU", "Inha", "Amity", "Bucheon", "Webster", "Westminster",
+    # so'rovnoma natijalari bo'yicha qo'shildi — faqat oxiriga (eski tugmalar indekslari o'zgarmasin)
+    "PDP", "TDIU", "TDTU", "O‘qimayman", "Maktab o‘quvchisi",
+]
 OTHER_UNIVERSITY = "Boshqa universitet"
 AGES = ["18 yoshgacha", "18–22", "23–27", "28–34", "35+"]
 
