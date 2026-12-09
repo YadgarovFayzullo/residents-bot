@@ -7,6 +7,8 @@ har doim o'z kartochkasida ko'rinadi.
 """
 from __future__ import annotations
 
+from html import escape
+
 import asyncio
 import logging
 from typing import Any
@@ -45,6 +47,7 @@ def render(user: dict[str, Any]) -> str:
         f"👤 {name}",
         f"📞 {user.get('phone') or '—'}",
         f"💬 {user.get('username') or '—'}",
+        f"📍 {escape(user.get('region') or '—')} · 🎓 {escape(user.get('university') or '—')} · 🎂 {escape(user.get('age') or '—')}",
         f"🆔 <code>{user.get('user_id')}</code>",
         "",
         f"1️⃣ Ro‘yxatdan o‘tish — {'✅' if user.get('phone') else '⏸'}",
@@ -61,7 +64,18 @@ def render(user: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# Bir foydalanuvchining yangilanishlari ketma-ket: aks holda tez-tez kelgan ikki yangilanish
+# ikkalasi ham admin_msg_id yo'q deb ko'rib, ikkita kartochka yuborib qo'yadi.
+_locks: dict[int, asyncio.Lock] = {}
+
+
 async def _refresh(bot, db, chat_id: int, user_id: int) -> None:
+    lock = _locks.setdefault(user_id, asyncio.Lock())
+    async with lock:
+        await _refresh_locked(bot, db, chat_id, user_id)
+
+
+async def _refresh_locked(bot, db, chat_id: int, user_id: int) -> None:
     user = await db.get(user_id)
     if not user:
         return

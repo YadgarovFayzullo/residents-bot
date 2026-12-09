@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from bot import card, sync                                   # noqa: E402
 from bot.db import Database                                  # noqa: E402
 from bot.handlers import admin as A                          # noqa: E402
+from bot.handlers import survey as S                         # noqa: E402
 from bot.handlers import user as U                           # noqa: E402
 from fakes import (FakeBot, FakeCallback, FakeMessage, FakePhoto,  # noqa: E402
                    FakeSheets, FakeState, FakeUser)
@@ -65,6 +66,8 @@ async def register(uid, name, phone, D):
     await U.got_phone_text(FakeMessage(user=me, text=phone), st,
                            db=D["db"], sheets=D["sheets"])
     await U.got_username_text(FakeMessage(user=me, text=f"@user{uid}"), st, **D)
+    for _data in ("rsv:region:0", "rsv:university:1", "rsv:age:1"):
+        await S.cb_answer(FakeCallback(_data, user=me), st, **D)
     await settle()
     return me, st
 
@@ -138,14 +141,15 @@ async def run():
     print("\n【5】 Keyingi bosqichlar o'sha xabarni tahrirlaydi")
     msg_ids = {u: {m for m, _ in edits_for(bot, u)} for u in ids}
     check("102 uchun bitta message_id", len(msg_ids[102]) == 1, f"-> {msg_ids[102]}")
-    check("101 tahrirlanmadi (bosqich o'zgarmagan)", not edits_for(bot, 101))
+    check("101: so'rovnoma javoblari o'sha xabarni tahrirlaydi", len(msg_ids[101]) == 1, f"-> {msg_ids[101]}")
     check("turli odamlarning id'lari har xil",
           len({next(iter(msg_ids[u])) for u in (102, 103, 104, 105)}) == 4)
 
     print("\n【6】 Oxirgi holat to'g'ri ko'rinadi")
-    last_101 = cards_for(bot, 101)[-1]
+    last_101 = (edits_for(bot, 101) or [(None, cards_for(bot, 101)[-1])])[-1][1]
     last_102 = edits_for(bot, 102)[-1][1]
     check("101 — chek kutilmoqda", "Chek kutilmoqda" in last_101, f"-> {last_101[-60:]}")
+    check("101 — so'rovnoma kartochkada", "📍" in last_101 and "Inha" in last_101, f"-> {last_101[:200]}")
     check("102 — yakunlandi", "Yakunlandi" in last_102)
     check("102 — barcha roziliklar ✅", last_102.count("— ✅") >= 4,
           f"-> {last_102.count('— ✅')} ta")

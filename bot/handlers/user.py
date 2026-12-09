@@ -28,6 +28,7 @@ from ..db import (
 )
 from ..states import Form
 from ..validators import clean_full_name, clean_phone, clean_username
+from . import survey
 from .group import GROUP_KEY, resolve_group_id
 
 log = logging.getLogger(__name__)
@@ -278,12 +279,11 @@ async def _save_username(message, state, db, sheets, bot, config, uname, user_id
     if current.get("status") not in (ST_NEW, ST_FORM):
         return
 
-    user = await db.update(uid, username=uname, status=ST_RECEIPT_WAIT)
+    user = await db.update(uid, username=uname, status=ST_FORM)
     sync.push(db, sheets, user)
     card.refresh(bot, db, config, user)
-    await state.clear()
-    await message.answer(t.summary(user))
-    await message.answer(t.PROJECT_SELECT, reply_markup=kb.receipt_kb(config.irshod_url))
+    # viloyat → universitet → yosh, so'ng chek (survey.to_receipt)
+    await survey.continue_form(message, state, user, db, sheets, bot, config)
 
 
 @router.message(Form.username)
@@ -473,7 +473,8 @@ async def cmd_status(message: Message, db, **_):
     )
 
 
-async def _resume_form(message: Message, state: FSMContext, user: dict) -> None:
+async def _resume_form(message: Message, state: FSMContext, user: dict,
+                       db=None, sheets=None, bot=None, config=None) -> None:
     """Bot qayta ishga tushgach yo'qolgan anketa holatini tiklaydi."""
     if not user.get("full_name"):
         await state.set_state(Form.full_name)
@@ -481,15 +482,18 @@ async def _resume_form(message: Message, state: FSMContext, user: dict) -> None:
     elif not user.get("phone"):
         await state.set_state(Form.phone)
         await message.answer(t.ASK_PHONE, reply_markup=kb.phone_kb())
-    else:
+    elif not user.get("username"):
         await state.set_state(Form.username)
         await message.answer(
             t.ASK_USERNAME, reply_markup=kb.username_kb(message.from_user.username)
         )
+    else:
+        # username bor — so'rovnoma savoli (yoki hammasi bor bo'lsa — chek)
+        await survey.continue_form(message, state, user, db, sheets, bot, config)
 
 
 @router.message(StateFilter(None), F.chat.type == "private")
-async def fallback(message: Message, state: FSMContext, db, config, **_):
+async def fallback(message: Message, state: FSMContext, db, config, sheets=None, bot=None, **_):
     """Holatsiz kelgan xabar — foydalanuvchini o'z bosqichiga qaytaramiz."""
     user = await db.get(message.from_user.id)
     status = user.get("status") if user else None
@@ -497,7 +501,7 @@ async def fallback(message: Message, state: FSMContext, db, config, **_):
     if status == ST_RECEIPT_SENT:
         await message.answer(t.WAIT_ADMIN)
     elif status == ST_FORM:
-        await _resume_form(message, state, user)
+        await _resume_form(message, state, user, db, sheets, bot, config)
     elif status in (ST_STAGE2, ST_STAGE3, ST_STAGE4):
         stage = {ST_STAGE2: 2, ST_STAGE3: 3, ST_STAGE4: 4}[status]
         await show_stage(message, stage)

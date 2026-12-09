@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bot import sync
 from bot.db import Database
 from bot.handlers import admin as A
+from bot.handlers import survey as S
 from bot.handlers import user as U
 from bot.sheets import HEADERS, row_from_user
 from tests.fakes import (FakeBot, FakeCallback, FakeMessage, FakePhoto,
@@ -71,6 +72,8 @@ async def main():
 
     print("\n【5】 Username → chek kutilmoqda")
     await U.got_username_text(FakeMessage(user=me, text="@aliuz"), st, **D)
+    for _data in ("rsv:region:0", "rsv:university:1", "rsv:age:1"):
+        await S.cb_answer(FakeCallback(_data, user=me), st, **D)
     await sync.drain()
     check("username jadvalda", sh.rows[USER_ID]["username"] == "@aliuz")
     check("holat = Chek kutilmoqda", status_of(sh) == "Chek kutilmoqda",

@@ -1,7 +1,16 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git remote *)"
+      "Bash(git remote *)",
+      "Bash(chmod +x /private/tmp/claude-501/-Users-fayulloyadgarov-Desktop-residents-bot/9fd6a611-0580-4a49-855b-c62aadf13ac0/scratchpad/deploy-to-railway.sh)",
+      "Bash(/private/tmp/claude-501/-Users-fayulloyadgarov-Desktop-residents-bot/9fd6a611-0580-4a49-855b-c62aadf13ac0/scratchpad/deploy-to-railway.sh)",
+      "Bash(python3 deploy-to-railway.py)",
+      "Bash(curl -s -H \"Authorization: Bearer df9fc041-f942-4954-8b0b-6498ac451076\" https://api.railway.app/graphql -X POST -H \"Content-Type: application/json\" -d '{\"query\":\"{ me { id } }\"}')",
+      "Bash(.venv/bin/python -m pip install -q pytest pytest-asyncio)",
+      "Bash(.venv/bin/python tests/test_flow.py)",
+      "Bash(.venv/bin/python /private/tmp/claude-501/-Users-fayulloyadgarov-Desktop-residents-bot/9fd6a611-0580-4a49-855b-c62aadf13ac0/scratchpad/t.py)",
+      "Bash(curl -s -X POST https://backboard.railway.app/graphql/v2 -H \"Authorization: Bearer df9fc041-f942-4954-8b0b-6498ac451076\" -H \"Content-Type: application/json\" -d '{\"query\":\"query { me { id email } }\"}')",
+      "Bash(curl -s -X POST https://backboard.railway.app/graphql/v2 -H \"Project-Access-Token: df9fc041-f942-4954-8b0b-6498ac451076\" -H \"Content-Type: application/json\" -d '{\"query\":\"query { projectToken { projectId environmentId } }\"}')"
     ]
   }
 }

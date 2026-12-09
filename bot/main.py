@@ -14,7 +14,7 @@ from aiogram.types import BotCommand
 from . import card
 from .config import load_config
 from .db import Database
-from .handlers import admin, group, user
+from .handlers import admin, group, survey, user
 from .middlewares import DepsMiddleware
 from .sheets import SheetsSync
 from .sync import drain
@@ -96,6 +96,7 @@ async def main() -> None:
     # admin birinchi — chek tugmalari (ok:/no:) foydalanuvchi router'idan oldin
     dp.include_router(group.router)
     dp.include_router(admin.router)
+    dp.include_router(survey.router)   # user.router'dagi umumiy fallback'dan oldin
     dp.include_router(user.router)
 
     await set_commands(bot)

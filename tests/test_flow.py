@@ -4,8 +4,10 @@ from __future__ import annotations
 import asyncio, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from bot import sync
 from bot.db import Database
 from bot.handlers import admin as A
+from bot.handlers import survey as S
 from bot.handlers import user as U
 from tests.fakes import (OUT, FakeBot, FakeCallback, FakeContact, FakeDocument,
                          FakeMessage, FakePhoto, FakeSheets, FakeState, FakeUser)
@@ -107,7 +109,29 @@ async def run():
     await U.cb_use_tg_username(cb, st, db=db, sheets=FakeSheets(), bot=bot, config=cfg)
     rec = await db.get(USER_ID)
     check("Username saqlandi", rec["username"] == "@aliuz", f"-> {rec['username']}")
-    check("Xulosa ko'rsatildi", "Ma’lumotlaringiz" in OUT[-2][1])
+    check("Username'dan keyin viloyat so'raldi", "viloyatdansiz" in last())
+    check("Holat hali anketa", rec["status"] == "form")
+
+    # ---------------------------------------------------------- 3b. So'rovnoma
+    print("\n【3b】 Viloyat, universitet, yosh")
+    await S.cb_answer(FakeCallback("rsv:university:0", u), st, **D)        # tartibsiz — e'tiborsiz
+    check("Navbatdan tashqari tugma yopiq", (await db.get(USER_ID))["university"] is None)
+    await S.cb_answer(FakeCallback("rsv:region:4", u), st, **D)
+    check("Viloyat saqlandi", (await db.get(USER_ID))["region"] == "Farg‘ona")
+    check("Universitet so'raldi", "universitetda" in last())
+    await S.cb_answer(FakeCallback("rsv:region:0", u), st, **D)            # eskirgan tugma
+    check("Eskirgan viloyat tugmasi o'zgartirmadi", (await db.get(USER_ID))["region"] == "Farg‘ona")
+    await S.cb_answer(FakeCallback("rsv:university:other", u), st, **D)
+    check("Boshqa universitet — nom so'raldi", last() == S.ASK_UNI_OTHER)
+    await S.got_university_other(FakeMessage("Y", u), st, **D)
+    check("Juda qisqa nom rad etildi", last() == S.ERR_UNI_OTHER)
+    await S.got_university_other(FakeMessage("Yeoju  Technical Institute", u), st, **D)
+    check("Universitet saqlandi", (await db.get(USER_ID))["university"] == "Yeoju Technical Institute")
+    check("Yosh so'raldi", "Yoshingiz" in last())
+    await S.cb_answer(FakeCallback("rsv:age:1", u), st, **D)
+    rec = await db.get(USER_ID)
+    check("Yosh saqlandi", rec["age"] == "18–22")
+    check("Xulosa ko'rsatildi", "Ma’lumotlaringiz" in OUT[-2][1] and "Yeoju" in OUT[-2][1])
     check("Loyiha tanlash matni chiqdi", "Irshod.uz" in last())
     check("Holat = chek kutilmoqda", rec["status"] == "receipt_wait")
 
@@ -303,6 +327,24 @@ async def run():
     await U.cmd_status(m, db=db)
     check("/status ishladi", "Ariza holati" in m.replies[0]["text"])
     check("/status'da chek holati bor", "Tasdiqlangan" in m.replies[0]["text"])
+
+    # ---------------------------------------------------------- So'rovnoma (eski rezident)
+    print("\n【S】 So'rovnoma — avval o'tganlar uchun")
+    await db.update(USER_ID, region=None, university=None, age=None)
+    before = (await db.get(USER_ID))["status"]
+    await S.cb_survey_start(FakeCallback("survey:start", u), st, **D)
+    check("So'rovnoma viloyatdan boshlandi", "viloyatdansiz" in last())
+    await S.cb_answer(FakeCallback("rsv:region:0", u), st, **D)
+    await S.cb_answer(FakeCallback("rsv:university:2", u), st, **D)
+    await S.cb_answer(FakeCallback("rsv:age:4", u), st, **D)
+    rec = await db.get(USER_ID)
+    check("Javoblar saqlandi", (rec["region"], rec["university"], rec["age"]) == ("Toshkent shahri", "Amity", "35+"))
+    check("Holat o'zgarmadi", rec["status"] == before, f"-> {rec['status']}")
+    check("Rahmat xabari", last() == S.DONE)
+    await sync.drain()
+    check("Sheets'da so'rovnoma", sheets.rows[USER_ID].get("university") == "Amity")
+    await S.cb_survey_start(FakeCallback("survey:start", u), st, **D)
+    check("Qayta bosilsa — allaqachon o'tgan", last() == S.ALREADY)
 
     print("\n" + "=" * 60)
     print(f"NATIJA:  ✅ {PASS} ta o'tdi   ❌ {FAIL} ta xato")

@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS users (
     full_name      TEXT,
     phone          TEXT,
     username       TEXT,
+    region         TEXT,
+    university     TEXT,
+    age            TEXT,
     receipt_file_id TEXT,
     receipt_type   TEXT,
     receipt_status TEXT DEFAULT 'none',
@@ -69,7 +72,8 @@ CREATE INDEX IF NOT EXISTS idx_users_synced ON users(sheet_synced);
 """
 
 _ALLOWED = {
-    "tg_username", "full_name", "phone", "username", "receipt_file_id",
+    "tg_username", "full_name", "phone", "username", "region", "university", "age",
+    "receipt_file_id",
     "receipt_type", "receipt_status", "receipt_msg_id", "receipt_link",
     "receipt_at", "reviewed_by", "reviewed_at",
     "reject_reason", "agree_stage2", "agree_stage3", "agree_final",
@@ -99,6 +103,9 @@ class Database:
                 ("receipt_link", "TEXT"),
                 ("receipt_at", "TEXT"),
                 ("admin_msg_id", "INTEGER"),
+                ("region", "TEXT"),
+                ("university", "TEXT"),
+                ("age", "TEXT"),
             ):
                 if col not in have:
                     await db.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")

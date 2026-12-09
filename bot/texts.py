@@ -1,6 +1,8 @@
 """Botning barcha matnlari (o'zbek tilida)."""
 from __future__ import annotations
 
+from html import escape
+
 # ---------------------------------------------------------------- 0-BOSQICH
 WELCOME = (
     "<b>Asoschilar rezidentligi dasturiga xush kelibsiz!</b>\n\n"
@@ -194,4 +196,7 @@ def summary(data: dict) -> str:
         f"👤 <b>Ism familiya:</b> {data.get('full_name', '—')}\n"
         f"📞 <b>Telefon:</b> {data.get('phone', '—')}\n"
         f"💬 <b>Username:</b> {data.get('username', '—')}"
+        + (f"\n📍 <b>Viloyat:</b> {escape(data['region'])}" if data.get("region") else "")
+        + (f"\n🎓 <b>Universitet:</b> {escape(data['university'])}" if data.get("university") else "")
+        + (f"\n🎂 <b>Yosh:</b> {escape(data['age'])}" if data.get("age") else "")
     )

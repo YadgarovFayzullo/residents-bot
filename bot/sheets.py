@@ -35,6 +35,10 @@ HEADERS = [
     "Yakunlangan sana",
     "Taklif havolasi",
     "Oxirgi harakat",
+    # yangi ustunlar faqat oxiriga — mavjud jadval tartibi buzilmasin
+    "Viloyat",
+    "Universitet",
+    "Yosh",
 ]
 
 RECEIPT_LABELS = {
@@ -51,6 +55,11 @@ def _receipt_cell(u: dict[str, Any]) -> str:
     if link:
         return link
     return "—" if not u.get("receipt_file_id") else "arxivsiz"
+
+
+def _safe(value: str) -> str:
+    """Foydalanuvchi matni Sheets'da formula bo'lib ketmasin."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@") else value
 
 
 def row_from_user(u: dict[str, Any], index: int) -> list[str]:
@@ -74,6 +83,9 @@ def row_from_user(u: dict[str, Any], index: int) -> list[str]:
         u.get("finished_at") or "",
         u.get("invite_link") or "",
         u.get("updated_at") or "",
+        u.get("region") or "",
+        _safe(u.get("university") or ""),
+        u.get("age") or "",
     ]
 
 
